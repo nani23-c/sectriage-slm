@@ -1,4 +1,4 @@
-"""Run a Hugging Face model over test.jsonl and save predictions (use on a Kaggle GPU).
+"""Run a Hugging Face model over test.jsonl and save predictions (Colab or Kaggle GPU).
 
 Usage:
   python predict_hf.py Qwen/Qwen2.5-3B-Instruct test.jsonl preds_base.jsonl
@@ -14,7 +14,9 @@ tok = AutoTokenizer.from_pretrained(model_id)
 tok.padding_side = "left"
 if tok.pad_token is None:
     tok.pad_token = tok.eos_token
-model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=torch.bfloat16, device_map="auto")
+# T4 GPUs (free Colab/Kaggle) have no native bfloat16, so fall back to float16 there
+dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
+model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=dtype, device_map="auto")
 rows = load_rows(test_path)
 
 def prompt(r):
