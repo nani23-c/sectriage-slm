@@ -13,6 +13,10 @@ from common import EXPLOITABLE, OUTPUT_KEYS, PRIORITIES, load_rows, parse_output
 from validate_dataset import check_row
 
 FT_MAP = {"kubernetes_misconfiguration": "misconfiguration", "kubernetes": "misconfiguration", "kubernetes_config": "misconfiguration",
+          "infrastructure_misconfiguration": "misconfiguration", "infrastructure": "misconfiguration",
+          "secret_detection": "secret", "container_image_vulnerability": "container_image",
+          "container_vulnerability": "container_image", "container": "container_image",
+          "vulnerable_dependency": "dependency",
           "dependency_vulnerability": "dependency", "vulnerability": "dependency"}
 DEC = json.JSONDecoder()
 
