@@ -30,8 +30,8 @@ SYSTEM_PROMPT = (
     '"pr_title" (Conventional Commits, max 72 chars).'
 )
 
-IN_COLS = ("input", "prompt", "instruction", "question")
-OUT_COLS = ("output", "completion", "response", "answer")
+IN_COLS = ("input", "prompt", "enhanced_prompt", "instruction", "question")
+OUT_COLS = ("output", "completion", "enhanced_completion", "response", "answer")
 
 
 def load_rows(path):

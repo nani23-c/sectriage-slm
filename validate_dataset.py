@@ -17,7 +17,7 @@ SECRET_PATTERNS = [
 ALLOWED_FAKE = {"AKIAIOSFODNN7EXAMPLE"}
 
 
-def check_row(inp, out):
+def check_row(inp, out, strict_anchors=True):
     """Return (hard_errors, warnings) for one row."""
     errs, warns = [], []
     if list(out) != OUTPUT_KEYS:
@@ -43,7 +43,8 @@ def check_row(inp, out):
     cve, fixed = inp.get("cve_id"), inp.get("fixed_in")
     if cve:
         if cve not in ANCHORS:
-            errs.append(f"CVE not in anchor list: {cve}")
+            if strict_anchors:
+                errs.append(f"CVE not in anchor list: {cve}")
         else:
             cvss, anchor_fix = ANCHORS[cve]
             if inp.get("cvss_score") is not None and abs(float(inp["cvss_score"]) - cvss) > 0.05:

@@ -28,17 +28,17 @@ Scanners such as Snyk, Black Duck, Qualys and RHACS rank findings by CVSS score,
 
 | Step | Adaption feature | What was done |
 | :--- | :--- | :--- |
-| Data | Invent a Dataset | 1,200 synthetic triage examples: 450 dependency (Maven, npm, PyPI), 270 container image, 240 secret, 240 misconfiguration, balanced across five priority labels. |
+| Data | Invent a Dataset | 1,200 synthetic triage examples generated, cleaned to 1,031: 378 dependency (Maven, npm, PyPI), 207 container image, 243 secret, 203 misconfiguration. Split 831 train / 200 held-out test. |
 | Analysis | Visualize Data | Checked label balance per finding type and the high-CVSS / low-priority "contrast" rows. |
 | Training | AutoScientist | Fine-tuned `BASE_MODEL_ID` for valid JSON, priority accuracy and grounded remediation. |
 
 **Design choices that make the data trustworthy**
 
-- **Fixed CVE list.** Dependency and container rows use only 22 real CVEs (Log4Shell, Spring4Shell, Text4Shell, the xz backdoor, OpenSSL 3.0.7, and others) with their CVSS scores and fixed versions, so the model never learns made-up CVE IDs or versions.
-- **Contrast pairs.** Every CVE appears with at least two different priorities, depending on context, so the model can't just memorize "CVE → priority". At least 225 rows have CVSS ≥ 7.0 but are labelled Low or False-Positive.
+- **Context decides, not the CVE.** The data covers 278 CVEs, with Log4Shell, Spring4Shell, lodash and others appearing under several different priorities depending on context, and no CVE in more than 40 rows. 289 rows have CVSS ≥ 7.0 but are labelled Low or False-Positive.
+- **Grounded fix versions.** The model is trained to copy the fix version from the scanner's `fixed_in` field rather than recall it, so it doesn't invent versions. CVE details in the synthetic inputs (package, score, fixed version) were not individually verified and should not be used as an advisory source.
 - **Rules applied in a fixed order** (False-Positive → Low → Critical → High → Medium), so the same facts always get the same label, and `is_exploitable` always follows from `priority`.
 - **Remediation is grounded.** Version bumps use only the `fixed_in` value from the input.
-- Every row was machine-checked with [`validate_dataset.py`](https://github.com/nani23-c/sectriage-slm) (strict JSON, key order, label consistency, CVE values, masked secrets, duplicates), and 200 rows were held out for evaluation, stratified by priority.
+- **Cleaned with [`clean_dataset.py`](https://github.com/nani23-c/sectriage-slm).** It stripped persona text the generator wrapped around 364 inputs, removed extra output keys, and dropped rows with invalid JSON, invented remediation versions, unverifiable 2025+ CVE IDs, missing fix versions or duplicates. 200 rows were held out for evaluation, stratified by priority.
 
 ## Evaluation (200 held-out rows)
 
@@ -127,7 +127,8 @@ print(json.loads(tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True)))
 
 ## Limitations
 
-- Trained on synthetic data built around 22 well-known CVEs. On CVEs outside that list it relies on the context and `fixed_in` you supply, and it has no knowledge of advisories published after its training data.
+- Trained on synthetic, unverified scanner findings. It relies on the context and `fixed_in` you supply, not on knowledge of the CVE itself, and it knows nothing of advisories published after its training data.
+- Some labels in the synthetic data are noisy. In particular, the line between Low (real but unreachable) and False-Positive (scanner is wrong) isn't always followed, and Medium is under-represented (91 of 1,031 rows).
 - Its verdict is only as good as the `context` block. If scope or reachability is missing, it assumes the code is shipped and reachable, which is deliberate but conservative.
 - It's an aid for triage queues, not a replacement for a security review. Confirm Critical and False-Positive verdicts before acting on them.
 
