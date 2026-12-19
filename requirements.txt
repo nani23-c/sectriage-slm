@@ -1,0 +1,5 @@
+# validate_dataset.py and evaluate.py need only the Python standard library.
+# predict_hf.py (run on a Kaggle GPU):
+torch
+transformers>=4.43
+accelerate
