@@ -1,11 +1,14 @@
 """Score model predictions against the held-out test set.
 
+Quality metrics use the first JSON object in each reply (same rule for every model);
+strict validity is reported separately.
+
 Usage:
   python evaluate.py test.jsonl preds_base.jsonl preds_tuned.jsonl
 Each predictions file has one JSON line per test row, in the same order: {"raw": "<model text>"}
 """
 import argparse, json
-from common import EXPLOITABLE, OUTPUT_KEYS, PRIORITIES, VERSION_RE, as_obj, load_rows, parse_output_strict
+from common import EXPLOITABLE, OUTPUT_KEYS, PRIORITIES, VERSION_RE, as_obj, load_rows, parse_output_strict, parse_output_lenient
 
 
 def score(gold_rows, preds):
@@ -14,10 +17,15 @@ def score(gold_rows, preds):
     tp = fp = fn = 0
     ver_ok = ver_total = invented = 0
     per_class = {p: [0, 0, 0] for p in PRIORITIES}  # tp, fp, fn
+    strict_ok = 0
     for g, raw in zip(gold_rows, preds):
         gin, gout = as_obj(g["input"]), as_obj(g["output"])
-        out, err = parse_output_strict(raw)
-        ok = err is None and list(out) == OUTPUT_KEYS and out.get("priority") in PRIORITIES \
+        sobj, serr = parse_output_strict(raw)
+        if serr is None and list(sobj) == OUTPUT_KEYS and sobj.get("priority") in PRIORITIES \
+                and isinstance(sobj.get("is_exploitable"), bool):
+            strict_ok += 1
+        out, err = parse_output_lenient(raw)
+        ok = err is None and all(k in out for k in OUTPUT_KEYS) and out.get("priority") in PRIORITIES \
             and isinstance(out.get("is_exploitable"), bool)
         if ok: valid += 1
         pp = out.get("priority") if ok else None
@@ -46,7 +54,8 @@ def score(gold_rows, preds):
     for t, f, m in per_class.values():
         macro.append(2 * t / (2 * t + f + m) if t else 0.0)
     return {
-        "Valid JSON output rate": f"{valid/n:.1%}",
+        "Valid JSON, strict (whole reply is JSON)": f"{strict_ok/n:.1%}",
+        "Valid JSON, extracted (first JSON object)": f"{valid/n:.1%}",
         "Priority accuracy": f"{correct/n:.1%}",
         "Priority macro-F1": f"{sum(macro)/len(macro):.3f}",
         "Exploitability F1": f"{f1:.3f}",

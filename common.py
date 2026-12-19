@@ -80,3 +80,24 @@ def parse_output_strict(raw):
 
 
 VERSION_RE = re.compile(r"\b\d+(?:\.\d+)+(?:[.\-+~][0-9A-Za-z.+~\-]*)?")
+
+
+def parse_output_lenient(raw):
+    """Strict parse first; otherwise extract the first JSON object in the text
+    (handles stray tokens such as thinking markers around the answer)."""
+    obj, err = parse_output_strict(raw)
+    if err is None:
+        return obj, None
+    if isinstance(raw, dict):
+        return raw, None
+    dec = json.JSONDecoder()
+    i = raw.find("{")
+    while i != -1:
+        try:
+            cand, _ = dec.raw_decode(raw[i:])
+            if isinstance(cand, dict) and "priority" in cand:
+                return cand, None
+        except json.JSONDecodeError:
+            pass
+        i = raw.find("{", i + 1)
+    return None, "no JSON object found"
