@@ -150,5 +150,5 @@ Use the system prompt above. Without it, accuracy drops (49.1% vs 59.0% priority
 ## Links
 
 - Code, cleaning and evaluation scripts, test set: https://github.com/nani23-c/sectriage-slm
-- Kaggle: KAGGLE_URL
+- Kaggle: https://www.kaggle.com/models/tejdeepragala/sectriage-slm
 - Challenge: Adaptive Intelligence Challenge by Adaption & HackCulture
